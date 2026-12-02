@@ -33,10 +33,9 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// ---- Dades per zona (font: stamp.funakiya.com) ----
-// z: clau de zona · c: categoria · s: estat (ok/ko/ev) · aprox: coordenada aproximada
+// Dades per zona (font: stamp.funakiya.com · els punts "aprox" no tenen Geo URI al web)
 const PUNTOS=[
- // ===== OKINAWA (informació original, sense canvis) =====
+ // ===== OKINAWA =====
  {z:"okinawa",n:"Yui Rail: Aeroport de Naha",lat:26.206472,lon:127.65225,c:"rail",adr:"沖縄県那覇市鏡水938-5",spot:"Finestra del control (demanar a l'agent)",s:"ok",slug:"yuirail-nahaairport"},
  {z:"okinawa",n:"Yui Rail: Akamine",lat:26.193222,lon:127.660472,c:"rail",adr:"沖縄県那覇市赤嶺2-1000-11",spot:"Finestra del control",s:"ok",slug:"yuirail-akamine"},
  {z:"okinawa",n:"Yui Rail: Oroku",lat:26.1982,lon:127.6653,c:"rail",adr:"沖縄県那覇市田原3-1000-1",spot:"Finestra del control",s:"ok",slug:"yuirail-oroku"},
@@ -83,6 +82,7 @@ const PUNTOS=[
  {z:"haneda",n:"Ekitabi Concierge Haneda (Monorail T3)",lat:35.54426097998088,lon:139.7682129393034,c:"tur",adr:"東京都大田区羽田空港2-6-5 · Monorail T3, 2F",spot:"Dins l'oficina de serveis JR East (6:45–20:00)",s:"ok",slug:"ekitabi-haneda"},
  {z:"haneda",n:"Terminal 1 · Centre d'informació",lat:35.54902,lon:139.78358,c:"aer",adr:"東京都大田区羽田空港3-3-2",spot:"2F ala nord, davant l'Information Center (5:00–24:00)",s:"ok",slug:"hanedaairport-domestic-1st"},
  {z:"haneda",n:"Terminal 2 · Centre d'informació",lat:35.55112,lon:139.78896,c:"aer",adr:"東京都大田区羽田空港3-4-2",spot:"2F davant l'Information Center (5:00–24:00)",s:"ok",slug:"hanedaairport-domestic-2nd"},
+ {z:"haneda",n:"Terminal 3 · Centre d'informació (3 punts)",lat:35.54573,lon:139.76924,c:"aer",adr:"東京都大田区羽田空港2-6-5",spot:"Centres d'informació dels pisos 1F, 2F i 3F",s:"ok",slug:"hanedaairport-international"},
  {z:"haneda",n:"Monorail: Est. Haneda Airport T1",lat:35.549139,lon:139.784722,c:"rail",adr:"東京都大田区羽田空港3-3-2",spot:"Finestra de l'accés sud (demanar a l'agent, 7:00–19:30)",s:"ok",slug:"tm-hanedaairport-terminal-1"},
  // ===== NARITA =====
  {z:"narita",n:"Terminal 1 · Mirador central",lat:35.76360328663514,lon:140.38593495503392,c:"aer",adr:"千葉県成田市三里塚御料牧場1-1",spot:"A prop del mirador central del T1",s:"ok",slug:"naritaairport-1"},
@@ -93,16 +93,36 @@ const PUNTOS=[
  // ===== KANAZAWA =====
  {z:"kanazawa",n:"JR: Estació de Kanazawa",lat:36.578044,lon:136.648175,c:"rail",adr:"石川県金沢市木ノ新保町1-1",spot:"Shinkansen, fora dels torns",s:"ok",slug:"jr-kanazawa"},
  {z:"kanazawa",n:"Parc del Castell de Kanazawa",lat:36.5608,lon:136.6556,aprox:true,c:"tur",adr:"石川県金沢市丸の内1-1",spot:"Dins el parc: Hishiyagura, Gyokusen'in, Nezumitamon, Ishikamon... (diversos segells)",s:"ok",slug:"kanazawajo"},
+ {z:"kanazawa",n:"Kenroku-en (jardí)",lat:36.56462437829668,lon:136.66220590882537,c:"tur",adr:"石川県金沢市兼六町1",spot:"A l'entrada (demanar a l'agent · entrada 320¥)",s:"ok",slug:"kenrokuen"},
  {z:"kanazawa",n:"Mercat d'Ōmichō",lat:36.5778,lon:136.6588,aprox:true,c:"tur",adr:"石川県金沢市上近江町50",spot:"Només durant stamp rallies",s:"ev",slug:"ohmicho-ichiba"},
  {z:"kanazawa",n:"Oficina central de turisme de Kanazawa",lat:36.5770,lon:136.6540,aprox:true,c:"tur",adr:"石川県金沢市南町4-1 · New Grand Bldg 1F",spot:"Només durant stamp rallies",s:"ev",slug:"kanazawa-info"},
- // ===== SHIBU ONSEN (encara sense punts verificats) =====
+ // ===== SHIBU ONSEN =====
+ // (sense punts verificats a stamp.funakiya.com de moment)
  // ===== NAGANO =====
  {z:"nagano",n:"Ekitabi Concierge Nagano (Est. Nagano)",lat:36.64296453736257,lon:138.18876341940953,c:"tur",adr:"長野県長野市栗田北河原1038-4 · Est. Nagano 2F",spot:"Dins l'oficina (9:00–17:00) — segell 'mico i onsen'",s:"ok",slug:"ekitabi-nagano"},
+ {z:"nagano",n:"JR: Estació de Nagano",lat:36.643083,lon:138.188705,c:"rail",adr:"長野県長野市栗田1038",spot:"Shinkansen i línia convencional, dins dels torns",s:"ok",slug:"jr-nagano"},
  {z:"nagano",n:"Castell de Matsumoto",lat:36.2396,lon:137.9721,aprox:true,c:"tur",adr:"長野県松本市丸の内4-1",spot:"Dins el castell (entrada 700¥)",s:"ok",slug:"matsumotojo"},
- // ===== TÒQUIO (pendent d'ampliar) =====
+ // ===== TÒQUIO: Estació / Marunouchi / Ginza / Torre de Tòquio =====
+ {z:"tokyo-chiyoda",n:"JR: Estació de Tòquio (Marunouchi sud)",lat:35.681471470779734,lon:139.7671355252472,c:"rail",adr:"東京都千代田区丸の内1-9-1",spot:"Fora dels torns de la sortida sud de Marunouchi (2 segells vigents)",s:"ok",slug:"jr-tokyo"},
+ {z:"tokyo-chiyoda",n:"Metro Tòquio · Oficina d'informació",lat:35.682483809791094,lon:139.76499078678663,c:"met",adr:"東京都千代田区丸の内1-6-5 · Est. Metro Tòquio",spot:"Al mostrador de l'oficina (9:00–18:00, tanca dilluns)",s:"ok",slug:"metro-tokyo-info"},
+ {z:"tokyo-chiyoda",n:"Metro Ginza · Oficina d'informació",lat:35.671747835831916,lon:139.76441194851972,c:"met",adr:"東京都中央区銀座4-1-2 · Est. Metro Ginza",spot:"Dins l'oficina (9:00–17:00)",s:"ok",slug:"metro-ginza-info"},
+ {z:"tokyo-chiyoda",n:"Torre de Tòquio · Info Center de Minato",lat:35.658792210316726,lon:139.7456081228308,c:"tur",adr:"東京都港区芝公園4-2-8 · Foot Town 2F",spot:"Dins l'oficina de turisme (11:00–19:00)",s:"ok",slug:"minatoku-info-tokyotower"},
+ // ===== TÒQUIO: Shinjuku / Shibuya =====
+ {z:"tokyo-shinjuku",n:"JR: Estació de Shinjuku (sortida est)",lat:35.690833,lon:139.700278,c:"rail",adr:"東京都新宿区新宿3-38-1",spot:"Fora dels torns, dins la finestra Midori no Madoguchi",s:"ok",slug:"jr-shinjuku"},
+ {z:"tokyo-shinjuku",n:"Metro Shinjuku · Oficina d'informació",lat:35.69213717233939,lon:139.7019031758397,c:"met",adr:"東京都新宿区西新宿1 西口地下街1号",spot:"Al mostrador de l'oficina (9:00–17:00)",s:"ok",slug:"metro-shinjuku-info"},
+ {z:"tokyo-shinjuku",n:"JR: Estació de Shibuya (sortida sud)",lat:35.658611,lon:139.701111,c:"rail",adr:"東京都渋谷区道玄坂1-1-1",spot:"Fora dels torns, dins la finestra Midori no Madoguchi (5:30–23:00)",s:"ok",slug:"jr-shibuya"},
+ // ===== TÒQUIO: Ikebukuro / Ueno / Asakusa / Skytree =====
+ {z:"tokyo-nord",n:"JR: Estació d'Ikebukuro (sortida sud)",lat:35.729722,lon:139.710861,c:"rail",adr:"東京都豊島区南池袋1-28-2",spot:"Fora dels torns de la sortida sud",s:"ok",slug:"jr-ikebukuro"},
+ {z:"tokyo-nord",n:"Ikebukuro Est · Oficina de turisme",lat:35.731540695199,lon:139.71539220812718,c:"tur",adr:"東京都豊島区東池袋1-20-10",spot:"Dins l'oficina (9:00–19:00, molts segells)",s:"ok",slug:"ikebukuro-east-info"},
+ {z:"tokyo-nord",n:"JR: Estació d'Ueno",lat:35.713889,lon:139.777222,c:"rail",adr:"東京都台東区上野7-1-1",spot:"Dins els torns (cal bitllet)",s:"ok",slug:"jr-ueno"},
+ {z:"tokyo-nord",n:"Metro Ueno · Oficina d'informació",lat:35.7118274127365,lon:139.77644206071687,c:"met",adr:"東京都台東区上野7-1-1 · Est. Metro Ueno",spot:"Al mostrador de l'oficina (9:00–17:00)",s:"ok",slug:"metro-ueno-info"},
+ {z:"tokyo-nord",n:"Metro Asakusa (línia Ginza)",lat:35.710833,lon:139.797833,c:"met",adr:"東京都台東区浅草1-1-3",spot:"A l'estació Metro",s:"ok",slug:"metro-asakusa"},
+ {z:"tokyo-nord",n:"Tobu: Estació d'Asakusa",lat:35.712083,lon:139.798417,c:"rail",adr:"東京都台東区花川戸1-4-1",spot:"A l'estació Tobu (rally vigent fins 2027/5/24)",s:"ok",slug:"tobu-asakusa"},
+ {z:"tokyo-nord",n:"Tokyo Skytree (pis 5)",lat:35.71006,lon:139.81069,c:"tur",adr:"東京都墨田区押上1-1-2",spot:"Pis 5 del Skytree (diversos segells)",s:"ok",slug:"skytree"},
+ {z:"tokyo-nord",n:"Metro Oshiage",lat:35.710139,lon:139.813389,c:"met",adr:"東京都墨田区押上1-1-65",spot:"A l'estació Metro",s:"ok",slug:"metro-oshiage"}
 ];
-const COLORS={rail:"#e6194b",aer:"#4363d8",tur:"#3cb44b",miti:"#f58231",hw:"#911eb4",mort:"#7f7f7f"};
-const NOMCAT={rail:"Rail (finestra/dins dels torns)",aer:"Aeroport",tur:"Turisme",miti:"Michi-no-eki",hw:"Autopista (SA/PA)",mort:"Retirat"};
+const COLORS={rail:"#e6194b",met:"#469990",aer:"#4363d8",tur:"#3cb44b",miti:"#f58231",hw:"#911eb4",mort:"#7f7f7f"};
+const NOMCAT={rail:"Rail JR/privat (finestra o torns)",met:"Metro · Oficina d'informació",aer:"Aeroport",tur:"Turisme",miti:"Michi-no-eki",hw:"Autopista (SA/PA)",mort:"Retirat"};
 const ESTAT={ok:["ok","● Vigent"],ko:["ko","✕ Donat de baixa"],ev:["ev","⚑ Només esdeveniments"]};
 const ZONES=[
  {id:"okinawa", nom:"Okinawa", center:[26.35,127.9], zoom:10, nota:""},
@@ -111,13 +131,17 @@ const ZONES=[
  {id:"narita",  nom:"Narita",  center:[35.766,140.388], zoom:14,
   nota:"Els miradors del T1/T2 i les estacions JR/Keisei. La coordenada del T2 és aproximada."},
  {id:"kanazawa",nom:"Kanazawa",center:[36.570,136.656], zoom:14,
-  nota:"Estació JR, castell i mercat. Les coordenades sense marca «aprox» venen del Geo URI del web; la resta són aproximades."},
+  nota:"Estació JR, castell, Kenroku-en i mercat. Les coordenades sense marca «aprox» venen del Geo URI del web; la resta són aproximades."},
  {id:"shibu",   nom:"Shibu Onsen", center:[36.737,138.428], zoom:13,
-  nota:"Encara no hi ha punts verificats d'aquesta zona a stamp.funakiya.com (la llista de Nagano no encaixa cap entrada concreta de Shibu Onsen). Pots consultar <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells de Nagano</a> i afegir-ne quan els localitzem."},
- {id:"nagano",  nom:"Nagano", center:[36.5,138.1], zoom:9,
-  nota:"Estació de Nagano i castell de Matsumoto. Pots ampliar amb <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells turístics de Nagano</a>."},
- {id:"tokio",   nom:"Tòquio", center:[35.681,139.767], zoom:12,
-  nota:"Pendent d'omplir amb punts verificats. Consulta <a href='https://stamp.funakiya.com/pref/tokyo/' target='_blank'>l'índex de Tòquio a stamp.funakiya.com</a> (estacions JR, metro, oficines de turisme...)."}
+  nota:"Encara no hi ha punts verificats d'aquesta zona a stamp.funakiya.com. Pots consultar <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells de Nagano</a> i afegir-ne quan els localitzem."},
+ {id:"nagano",  nom:"Nagano", center:[36.5,138.1], zoom:8,
+  nota:"Estació de Nagano, oficina Ekitabi i castell de Matsumoto. Ampliable amb <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells turístics de Nagano</a>."},
+ {id:"tokyo-chiyoda",nom:"Tòquio · Estació/Ginza/Torre", center:[35.673,139.758], zoom:13,
+  nota:"Barris de Chiyoda, Chūō i Minato: estació de Tòquio, oficines del Metro, Ginza i Torre de Tòquio. Més opcions a <a href='https://stamp.funakiya.com/pref/tokyo/' target='_blank'>l'índex de Tòquio</a>."},
+ {id:"tokyo-shinjuku",nom:"Tòquio · Shinjuku/Shibuya", center:[35.675,139.701], zoom:13,
+  nota:"Estacions JR de Shinjuku i Shibuya (dins de la finestra Midori no Madoguchi) i oficina del Metro de Shinjuku."},
+ {id:"tokyo-nord",nom:"Tòquio · Ikebukuro/Ueno/Asakusa", center:[35.718,139.792], zoom:13,
+  nota:"L'eix nord-est: Ikebukuro, Ueno, Asakusa i Skytree. D'aquests, l'oficina d'Ikebukuro Est és la que té més segells actius."}
 ];
 const select=document.getElementById('zona');
 ZONES.forEach(z=>{const o=document.createElement('option');o.value=z.id;o.textContent=z.nom;select.appendChild(o);});
