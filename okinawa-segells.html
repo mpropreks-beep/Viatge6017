@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Segells d'Okinawa — stamp.funakiya.com</title>
+<title>Segells del Japó — stamp.funakiya.com</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   body{margin:0;font-family:system-ui,sans-serif}
   #map{height:100vh;width:100vw}
-  .legenda{position:absolute;top:10px;right:10px;z-index:1000;background:#fff;
-           padding:10px 14px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.4);font-size:13px;line-height:1.7}
-  .legenda b{display:block;margin-bottom:4px}
+  .panell{position:absolute;top:10px;right:10px;z-index:1000;background:#fff;
+          padding:10px 14px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.4);font-size:13px;line-height:1.7}
+  .panell b{display:block;margin-bottom:4px}
+  select{font-size:14px;padding:6px 10px;border-radius:6px;border:1px solid #ccc;margin-bottom:8px;width:100%}
   .punt{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}
+  .nota{color:#555;font-size:12px;max-width:230px}
+  .nota a{color:#6d4aff}
   .pop{min-width:230px;font-size:14px}
   .pop .adr{color:#666;font-size:12px;margin:2px 0 8px}
   .pop .estat{font-size:11px;padding:1px 8px;border-radius:10px;color:#fff;display:inline-block;margin-bottom:6px}
@@ -23,79 +26,131 @@
 </head>
 <body>
 <div id="map"></div>
-<div class="legenda"><b>Tipus de segell</b>
-  <div><span class="punt" style="background:#e6194b"></span>Yui Rail (finestra control)</div>
-  <div><span class="punt" style="background:#4363d8"></span>Aeroport de Naha</div>
-  <div><span class="punt" style="background:#3cb44b"></span>Turisme</div>
-  <div><span class="punt" style="background:#f58231"></span>Michi-no-eki</div>
-  <div><span class="punt" style="background:#911eb4"></span>Autopista (SA/PA)</div>
-  <div><span class="punt" style="background:#7f7f7f"></span>Donat de baixa</div>
+<div class="panell">
+  <select id="zona"></select>
+  <div id="legenda"></div>
+  <div class="nota" id="nota"></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+// ---- Dades per zona (font: stamp.funakiya.com) ----
+// z: clau de zona · c: categoria · s: estat (ok/ko/ev) · aprox: coordenada aproximada
 const PUNTOS=[
- {n:"Yui Rail: Aeroport de Naha",lat:26.206472,lon:127.65225,c:"rail",adr:"沖縄県那覇市鏡水938-5",spot:"Finestra del control (demanar a l'agent)",s:"ok",slug:"yuirail-nahaairport"},
- {n:"Yui Rail: Akamine",lat:26.193222,lon:127.660472,c:"rail",adr:"沖縄県那覇市赤嶺2-1000-11",spot:"Finestra del control",s:"ok",slug:"yuirail-akamine"},
- {n:"Yui Rail: Oroku",lat:26.1982,lon:127.6653,c:"rail",adr:"沖縄県那覇市田原3-1000-1",spot:"Finestra del control",s:"ok",slug:"yuirail-oroku"},
- {n:"Yui Rail: Onoyama-koen",lat:26.2044,lon:127.6738,c:"rail",adr:"沖縄県那覇市奥武山町316-2",spot:"Finestra del control",s:"ok",slug:"yuirail-onoyamapark"},
- {n:"Yui Rail: Tsubogawa",lat:26.205844,lon:127.67835,c:"rail",adr:"沖縄県那覇市壺川3-106",spot:"Finestra del control",s:"ok",slug:"yuirail-tsubogawa"},
- {n:"Yui Rail: Asahibashi",lat:26.211947,lon:127.675475,c:"rail",adr:"沖縄県那覇市泉崎1-105",spot:"Finestra del control",s:"ok",slug:"yuirail-asahibashi"},
- {n:"Yui Rail: Kencho-mae",lat:26.2157,lon:127.6813,c:"rail",adr:"沖縄県那覇市久茂地1-103",spot:"Finestra del control",s:"ok",slug:"yuirail-prefecturaloffice"},
- {n:"Yui Rail: Miebashi",lat:26.2148,lon:127.6866,c:"rail",adr:"沖縄県那覇市牧志1-965",spot:"Finestra del control",s:"ok",slug:"yuirail-miebashi"},
- {n:"Yui Rail: Makishi",lat:26.2146,lon:127.6916,c:"rail",adr:"沖縄県那覇市牧志1-965",spot:"Finestra del control",s:"ok",slug:"yuirail-makishi"},
- {n:"Yui Rail: Asato",lat:26.2182,lon:127.6906,c:"rail",adr:"沖縄県那覇市安里389-7",spot:"Finestra del control",s:"ok",slug:"yuirail-asato"},
- {n:"Yui Rail: Omoromachi",lat:26.2219,lon:127.6886,c:"rail",adr:"沖縄県那覇市おもろまち4-1",spot:"Finestra del control",s:"ok",slug:"yuirail-omoromachi"},
- {n:"Yui Rail: Furujima",lat:26.2270,lon:127.7036,c:"rail",adr:"沖縄県那覇市古島172-2",spot:"Finestra del control",s:"ok",slug:"yuirail-furujima"},
- {n:"Yui Rail: City Hospital-mae",lat:26.2300,lon:127.7078,c:"rail",adr:"沖縄県那覇市古島172-2",spot:"Finestra del control",s:"ok",slug:"yuirail-nahacityhospital"},
- {n:"Yui Rail: Gibo",lat:26.2275,lon:127.7149,c:"rail",adr:"沖縄県那覇市首里儀保町3-14-3",spot:"Finestra del control",s:"ok",slug:"yuirail-gibo"},
- {n:"Yui Rail: Shuri",lat:26.2238,lon:127.7219,c:"rail",adr:"沖縄県那覇市首里汀良町3-19",spot:"Dins dels torns (cal bitllet)",s:"ok",slug:"yuirail-shuri"},
- {n:"Yui Rail: Ishimine",lat:26.2321,lon:127.7230,c:"rail",adr:"沖縄県那覇市首里石嶺町2-90",spot:"Finestra del control",s:"ok",slug:"yuirail-ishimine"},
- {n:"Yui Rail: Kyozuka",lat:26.2350,lon:127.7352,c:"rail",adr:"沖縄県浦添市前田1140",spot:"Finestra del control",s:"ok",slug:"yuirail-kyozuka"},
- {n:"Yui Rail: Urasoe-maeda",lat:26.2387,lon:127.7473,c:"rail",adr:"沖縄県浦添市前田2-3",spot:"Finestra del control",s:"ok",slug:"yuirail-urasoemaeda"},
- {n:"Yui Rail: Tedako-Uranishi",lat:26.2466,lon:127.7587,c:"rail",adr:"沖縄県浦添市前田3-22",spot:"Finestra del control",s:"ok",slug:"yuirail-tedakouranishi"},
- {n:"Aeroport de Naha (segell terminal)",lat:26.2065588,lon:127.6509877,c:"aer",adr:"沖縄県那覇市鏡水150",spot:"Lobi d'arribades, terminal domèstic",s:"ok",slug:"naha-airport"},
- {n:"Oficina d'informació de l'aeroport",lat:26.2062520,lon:127.6510356,c:"aer",adr:"沖縄県那覇市鏡水150",spot:"Dins l'oficina de turisme (9:00–21:00)",s:"ok",slug:"naha-airport-kanko"},
- {n:"Correus de l'aeroport",lat:26.2078012,lon:127.6504607,c:"mort",adr:"沖縄県那覇市鏡水150",spot:"Oficina de correus (segell retirat)",s:"ko",slug:"naha-airport-postoffice"},
- {n:"Museu Prefectural · Museu d'Art",lat:26.2228,lon:127.6883,c:"tur",adr:"沖縄県那覇市おもろまち3-1-1",spot:"Dins del museu (tanca dilluns)",s:"ok",slug:"okinawa-okimu"},
- {n:"Machigwa Info Yukkuru",lat:26.2141,lon:127.6959,c:"tur",adr:"沖縄県那覇市牧志3-3-4",spot:"Dins l'oficina d'informació",s:"ok",slug:"nahacity-infomation"},
- {n:"Galeria Mutsumibashi",lat:26.2152,lon:127.6952,c:"tur",adr:"沖縄県那覇市牧志3-1-1",spot:"Sota l'arc de la galeria comercial",s:"ok",slug:"naha-mutsumibashi"},
- {n:"Hotel Okinawa Harborview",lat:26.2088675,lon:127.6805544,c:"tur",adr:"沖縄県那覇市泉崎2-46",spot:"Recepció (demanar al personal)",s:"ok",slug:"okinawa-hvhotel"},
- {n:"Parc del Castell de Shuri",lat:26.2170442,lon:127.7194851,c:"tur",adr:"沖縄県那覇市首里金城町1-2",spot:"Edifici Suimuikan (3 segells)",s:"ok",slug:"shurijo-park"},
- {n:"Okinawa World · Gyokusendo",lat:26.1348,lon:127.7665,c:"tur",adr:"沖縄県南城市玉城前川1336",spot:"Dins del parc (entrada 2000¥)",s:"ok",slug:"okinawa-gyokusendo"},
- {n:"Nakagusuku PA",lat:26.2746816,lon:127.7805120,c:"hw",adr:"沖縄県中頭郡中城村新垣1825",spot:"Sentit sortida i arribada (2 segells)",s:"ok",slug:"hw-nakagusuku"},
- {n:"Igei SA",lat:26.460192,lon:127.871064,c:"hw",adr:"沖縄県国頭郡金武町伊芸1261",spot:"Sentit sortida i arribada (2 segells)",s:"ok",slug:"hw-igei"},
- {n:"Michi-no-eki Kadena",lat:26.3680476,lon:127.7741536,c:"miti",adr:"沖縄県中頭郡嘉手納町屋良1026-3",spot:"Dins el michi-no-eki",s:"ok",slug:"miti-kadena"},
- {n:"Michi-no-eki Kina-banjo",lat:26.3993512,lon:127.7582704,c:"miti",adr:"沖縄県中頭郡読谷村喜名1-2",spot:"Dins el michi-no-eki (2 segells)",s:"ok",slug:"miti-kinabanjo"},
- {n:"Murasaki Mura",lat:26.4071027,lon:127.7198500,c:"tur",adr:"沖縄県中頭郡読谷村高志保1020-1",spot:"Dins el parc — només durant esdeveniments",s:"ev",slug:"murasakimura"},
- {n:"Umi no Eki Ayahashi-kan",lat:26.3642,lon:127.8857,c:"tur",adr:"沖縄県うるま市与那城屋平4",spot:"Dins l'edifici",s:"ok",slug:"uminoeki-ayahashikan"},
- {n:"JAXA Centre Espacial d'Okinawa",lat:26.5004181,lon:127.9035204,c:"tur",adr:"沖縄県国頭郡恩納村安富祖金良原1712",spot:"Dins la instal·lació (10:00–16:30)",s:"ok",slug:"jaxa-okinawa"},
- {n:"Ryukyu Mura",lat:26.5390,lon:127.8350,c:"tur",adr:"沖縄県国頭郡恩納村山田1130",spot:"Dins el parc temàtic",s:"ok",slug:"ryukyumura"},
- {n:"Michi-no-eki Ginoza",lat:26.5154,lon:127.9740,c:"miti",adr:"沖縄県国頭郡宜野座村漢那1633",spot:"Dins el michi-no-eki",s:"ok",slug:"miti-ginoza"},
- {n:"Nago Pineapple Park",lat:26.6164948,lon:127.9695750,c:"tur",adr:"沖縄県名護市為又1195",spot:"Dins el parc (entrada 1200¥)",s:"ok",slug:"nagopine-park"},
- {n:"Michi-no-eki Ogimi",lat:26.6606563,lon:128.1022497,c:"miti",adr:"沖縄県国頭郡大宜味村津波95",spot:"Dins el michi-no-eki (2 segells)",s:"ok",slug:"miti-ogimi"},
- {n:"Castell de Nakijin",lat:26.7005,lon:128.1618,c:"mort",adr:"沖縄県国頭郡今帰仁村今泊5101",spot:"Segell antic, ja retirat",s:"ko",slug:"nakijinjo"},
- {n:"Cap Hedo · Oficina HEAD LINE",lat:26.8724395,lon:128.2632761,c:"tur",adr:"沖縄県国頭郡国頭村辺戸973-5",spot:"Dins l'oficina d'informació (10:00–17:00)",s:"ok",slug:"hedomisaki-kanko"}
+ // ===== OKINAWA (informació original, sense canvis) =====
+ {z:"okinawa",n:"Yui Rail: Aeroport de Naha",lat:26.206472,lon:127.65225,c:"rail",adr:"沖縄県那覇市鏡水938-5",spot:"Finestra del control (demanar a l'agent)",s:"ok",slug:"yuirail-nahaairport"},
+ {z:"okinawa",n:"Yui Rail: Akamine",lat:26.193222,lon:127.660472,c:"rail",adr:"沖縄県那覇市赤嶺2-1000-11",spot:"Finestra del control",s:"ok",slug:"yuirail-akamine"},
+ {z:"okinawa",n:"Yui Rail: Oroku",lat:26.1982,lon:127.6653,c:"rail",adr:"沖縄県那覇市田原3-1000-1",spot:"Finestra del control",s:"ok",slug:"yuirail-oroku"},
+ {z:"okinawa",n:"Yui Rail: Onoyama-koen",lat:26.2044,lon:127.6738,c:"rail",adr:"沖縄県那覇市奥武山町316-2",spot:"Finestra del control",s:"ok",slug:"yuirail-onoyamapark"},
+ {z:"okinawa",n:"Yui Rail: Tsubogawa",lat:26.205844,lon:127.67835,c:"rail",adr:"沖縄県那覇市壺川3-106",spot:"Finestra del control",s:"ok",slug:"yuirail-tsubogawa"},
+ {z:"okinawa",n:"Yui Rail: Asahibashi",lat:26.211947,lon:127.675475,c:"rail",adr:"沖縄県那覇市泉崎1-105",spot:"Finestra del control",s:"ok",slug:"yuirail-asahibashi"},
+ {z:"okinawa",n:"Yui Rail: Kencho-mae",lat:26.2157,lon:127.6813,c:"rail",adr:"沖縄県那覇市久茂地1-103",spot:"Finestra del control",s:"ok",slug:"yuirail-prefecturaloffice"},
+ {z:"okinawa",n:"Yui Rail: Miebashi",lat:26.2148,lon:127.6866,c:"rail",adr:"沖縄県那覇市牧志1-965",spot:"Finestra del control",s:"ok",slug:"yuirail-miebashi"},
+ {z:"okinawa",n:"Yui Rail: Makishi",lat:26.2146,lon:127.6916,c:"rail",adr:"沖縄県那覇市牧志1-965",spot:"Finestra del control",s:"ok",slug:"yuirail-makishi"},
+ {z:"okinawa",n:"Yui Rail: Asato",lat:26.2182,lon:127.6906,c:"rail",adr:"沖縄県那覇市安里389-7",spot:"Finestra del control",s:"ok",slug:"yuirail-asato"},
+ {z:"okinawa",n:"Yui Rail: Omoromachi",lat:26.2219,lon:127.6886,c:"rail",adr:"沖縄県那覇市おもろまち4-1",spot:"Finestra del control",s:"ok",slug:"yuirail-omoromachi"},
+ {z:"okinawa",n:"Yui Rail: Furujima",lat:26.2270,lon:127.7036,c:"rail",adr:"沖縄県那覇市古島172-2",spot:"Finestra del control",s:"ok",slug:"yuirail-furujima"},
+ {z:"okinawa",n:"Yui Rail: City Hospital-mae",lat:26.2300,lon:127.7078,c:"rail",adr:"沖縄県那覇市古島172-2",spot:"Finestra del control",s:"ok",slug:"yuirail-nahacityhospital"},
+ {z:"okinawa",n:"Yui Rail: Gibo",lat:26.2275,lon:127.7149,c:"rail",adr:"沖縄県那覇市首里儀保町3-14-3",spot:"Finestra del control",s:"ok",slug:"yuirail-gibo"},
+ {z:"okinawa",n:"Yui Rail: Shuri",lat:26.2238,lon:127.7219,c:"rail",adr:"沖縄県那覇市首里汀良町3-19",spot:"Dins dels torns (cal bitllet)",s:"ok",slug:"yuirail-shuri"},
+ {z:"okinawa",n:"Yui Rail: Ishimine",lat:26.2321,lon:127.7230,c:"rail",adr:"沖縄県那覇市首里石嶺町2-90",spot:"Finestra del control",s:"ok",slug:"yuirail-ishimine"},
+ {z:"okinawa",n:"Yui Rail: Kyozuka",lat:26.2350,lon:127.7352,c:"rail",adr:"沖縄県浦添市前田1140",spot:"Finestra del control",s:"ok",slug:"yuirail-kyozuka"},
+ {z:"okinawa",n:"Yui Rail: Urasoe-maeda",lat:26.2387,lon:127.7473,c:"rail",adr:"沖縄県浦添市前田2-3",spot:"Finestra del control",s:"ok",slug:"yuirail-urasoemaeda"},
+ {z:"okinawa",n:"Yui Rail: Tedako-Uranishi",lat:26.2466,lon:127.7587,c:"rail",adr:"沖縄県浦添市前田3-22",spot:"Finestra del control",s:"ok",slug:"yuirail-tedakouranishi"},
+ {z:"okinawa",n:"Aeroport de Naha (segell terminal)",lat:26.2065588,lon:127.6509877,c:"aer",adr:"沖縄県那覇市鏡水150",spot:"Lobi d'arribades, terminal domèstic",s:"ok",slug:"naha-airport"},
+ {z:"okinawa",n:"Oficina d'informació de l'aeroport",lat:26.2062520,lon:127.6510356,c:"aer",adr:"沖縄県那覇市鏡水150",spot:"Dins l'oficina de turisme (9:00–21:00)",s:"ok",slug:"naha-airport-kanko"},
+ {z:"okinawa",n:"Correus de l'aeroport",lat:26.2078012,lon:127.6504607,c:"mort",adr:"沖縄県那覇市鏡水150",spot:"Oficina de correus (segell retirat)",s:"ko",slug:"naha-airport-postoffice"},
+ {z:"okinawa",n:"Museu Prefectural · Museu d'Art",lat:26.2228,lon:127.6883,c:"tur",adr:"沖縄県那覇市おもろまち3-1-1",spot:"Dins del museu (tanca dilluns)",s:"ok",slug:"okinawa-okimu"},
+ {z:"okinawa",n:"Machigwa Info Yukkuru",lat:26.2141,lon:127.6959,c:"tur",adr:"沖縄県那覇市牧志3-3-4",spot:"Dins l'oficina d'informació",s:"ok",slug:"nahacity-infomation"},
+ {z:"okinawa",n:"Galeria Mutsumibashi",lat:26.2152,lon:127.6952,c:"tur",adr:"沖縄県那覇市牧志3-1-1",spot:"Sota l'arc de la galeria comercial",s:"ok",slug:"naha-mutsumibashi"},
+ {z:"okinawa",n:"Hotel Okinawa Harborview",lat:26.2088675,lon:127.6805544,c:"tur",adr:"沖縄県那覇市泉崎2-46",spot:"Recepció (demanar al personal)",s:"ok",slug:"okinawa-hvhotel"},
+ {z:"okinawa",n:"Parc del Castell de Shuri",lat:26.2170442,lon:127.7194851,c:"tur",adr:"沖縄県那覇市首里金城町1-2",spot:"Edifici Suimuikan (3 segells)",s:"ok",slug:"shurijo-park"},
+ {z:"okinawa",n:"Okinawa World · Gyokusendo",lat:26.1348,lon:127.7665,c:"tur",adr:"沖縄県南城市玉城前川1336",spot:"Dins del parc (entrada 2000¥)",s:"ok",slug:"okinawa-gyokusendo"},
+ {z:"okinawa",n:"Nakagusuku PA",lat:26.2746816,lon:127.7805120,c:"hw",adr:"沖縄県中頭郡中城村新垣1825",spot:"Sentit sortida i arribada (2 segells)",s:"ok",slug:"hw-nakagusuku"},
+ {z:"okinawa",n:"Igei SA",lat:26.460192,lon:127.871064,c:"hw",adr:"沖縄県国頭郡金武町伊芸1261",spot:"Sentit sortida i arribada (2 segells)",s:"ok",slug:"hw-igei"},
+ {z:"okinawa",n:"Michi-no-eki Kadena",lat:26.3680476,lon:127.7741536,c:"miti",adr:"沖縄県中頭郡嘉手納町屋良1026-3",spot:"Dins el michi-no-eki",s:"ok",slug:"miti-kadena"},
+ {z:"okinawa",n:"Michi-no-eki Kina-banjo",lat:26.3993512,lon:127.7582704,c:"miti",adr:"沖縄県中頭郡読谷村喜名1-2",spot:"Dins el michi-no-eki (2 segells)",s:"ok",slug:"miti-kinabanjo"},
+ {z:"okinawa",n:"Murasaki Mura",lat:26.4071027,lon:127.7198500,c:"tur",adr:"沖縄県中頭郡読谷村高志保1020-1",spot:"Dins el parc — només durant esdeveniments",s:"ev",slug:"murasakimura"},
+ {z:"okinawa",n:"Umi no Eki Ayahashi-kan",lat:26.3642,lon:127.8857,c:"tur",adr:"沖縄県うるま市与那城屋平4",spot:"Dins l'edifici",s:"ok",slug:"uminoeki-ayahashikan"},
+ {z:"okinawa",n:"JAXA Centre Espacial d'Okinawa",lat:26.5004181,lon:127.9035204,c:"tur",adr:"沖縄県国頭郡恩納村安富祖金良原1712",spot:"Dins la instal·lació (10:00–16:30)",s:"ok",slug:"jaxa-okinawa"},
+ {z:"okinawa",n:"Ryukyu Mura",lat:26.5390,lon:127.8350,c:"tur",adr:"沖縄県国頭郡恩納村山田1130",spot:"Dins el parc temàtic",s:"ok",slug:"ryukyumura"},
+ {z:"okinawa",n:"Michi-no-eki Ginoza",lat:26.5154,lon:127.9740,c:"miti",adr:"沖縄県国頭郡宜野座村漢那1633",spot:"Dins el michi-no-eki",s:"ok",slug:"miti-ginoza"},
+ {z:"okinawa",n:"Nago Pineapple Park",lat:26.6164948,lon:127.9695750,c:"tur",adr:"沖縄県名護市為又1195",spot:"Dins el parc (entrada 1200¥)",s:"ok",slug:"nagopine-park"},
+ {z:"okinawa",n:"Michi-no-eki Ogimi",lat:26.6606563,lon:128.1022497,c:"miti",adr:"沖縄県国頭郡大宜味村津波95",spot:"Dins el michi-no-eki (2 segells)",s:"ok",slug:"miti-ogimi"},
+ {z:"okinawa",n:"Castell de Nakijin",lat:26.7005,lon:128.1618,c:"mort",adr:"沖縄県国頭郡今帰仁村今泊5101",spot:"Segell antic, ja retirat",s:"ko",slug:"nakijinjo"},
+ {z:"okinawa",n:"Cap Hedo · Oficina HEAD LINE",lat:26.8724395,lon:128.2632761,c:"tur",adr:"沖縄県国頭郡国頭村辺戸973-5",spot:"Dins l'oficina d'informació (10:00–17:00)",s:"ok",slug:"hedomisaki-kanko"},
+ // ===== HANEDA =====
+ {z:"haneda",n:"Haneda Airport Garden",lat:35.54443,lon:139.76455,c:"tur",adr:"東京都大田区羽田空港2-7-1",spot:"Dins el complex comercial (9:00–21:00)",s:"ok",slug:"haneda-airportgarden"},
+ {z:"haneda",n:"Ekitabi Concierge Haneda (Monorail T3)",lat:35.54426097998088,lon:139.7682129393034,c:"tur",adr:"東京都大田区羽田空港2-6-5 · Monorail T3, 2F",spot:"Dins l'oficina de serveis JR East (6:45–20:00)",s:"ok",slug:"ekitabi-haneda"},
+ {z:"haneda",n:"Terminal 1 · Centre d'informació",lat:35.54902,lon:139.78358,c:"aer",adr:"東京都大田区羽田空港3-3-2",spot:"2F ala nord, davant l'Information Center (5:00–24:00)",s:"ok",slug:"hanedaairport-domestic-1st"},
+ {z:"haneda",n:"Terminal 2 · Centre d'informació",lat:35.55112,lon:139.78896,c:"aer",adr:"東京都大田区羽田空港3-4-2",spot:"2F davant l'Information Center (5:00–24:00)",s:"ok",slug:"hanedaairport-domestic-2nd"},
+ {z:"haneda",n:"Monorail: Est. Haneda Airport T1",lat:35.549139,lon:139.784722,c:"rail",adr:"東京都大田区羽田空港3-3-2",spot:"Finestra de l'accés sud (demanar a l'agent, 7:00–19:30)",s:"ok",slug:"tm-hanedaairport-terminal-1"},
+ // ===== NARITA =====
+ {z:"narita",n:"Terminal 1 · Mirador central",lat:35.76360328663514,lon:140.38593495503392,c:"aer",adr:"千葉県成田市三里塚御料牧場1-1",spot:"A prop del mirador central del T1",s:"ok",slug:"naritaairport-1"},
+ {z:"narita",n:"Terminal 2 · Miradors i Anime Street",lat:35.7719,lon:140.3929,aprox:true,c:"aer",adr:"千葉県成田市古込1-1",spot:"Miradors nord i sud; Anime Street 2F",s:"ok",slug:"naritaairport-2"},
+ {z:"narita",n:"Ekitabi Concierge Narita (Est. JR, B1F)",lat:35.76423143668538,lon:140.38546834692283,c:"tur",adr:"千葉県成田市三里塚御料牧場1-1 · Est. Narita Airport B1F",spot:"Dins l'oficina de serveis JR East (8:30–19:00)",s:"ok",slug:"ekitabi-naritaairport1"},
+ {z:"narita",n:"JR: Est. Narita Airport T1",lat:35.763972,lon:140.384639,c:"rail",adr:"千葉県成田市三里塚御料牧場1-1",spot:"Finestra del control (demanar a l'agent)",s:"ok",slug:"jr-naritaairport"},
+ {z:"narita",n:"Keisei: Est. Narita Airport",lat:35.763972,lon:140.384639,c:"rail",adr:"千葉県成田市三里塚御料牧場1-1",spot:"Dins dels torns",s:"ok",slug:"keisei-naritaairport"},
+ // ===== KANAZAWA =====
+ {z:"kanazawa",n:"JR: Estació de Kanazawa",lat:36.578044,lon:136.648175,c:"rail",adr:"石川県金沢市木ノ新保町1-1",spot:"Shinkansen, fora dels torns",s:"ok",slug:"jr-kanazawa"},
+ {z:"kanazawa",n:"Parc del Castell de Kanazawa",lat:36.5608,lon:136.6556,aprox:true,c:"tur",adr:"石川県金沢市丸の内1-1",spot:"Dins el parc: Hishiyagura, Gyokusen'in, Nezumitamon, Ishikamon... (diversos segells)",s:"ok",slug:"kanazawajo"},
+ {z:"kanazawa",n:"Mercat d'Ōmichō",lat:36.5778,lon:136.6588,aprox:true,c:"tur",adr:"石川県金沢市上近江町50",spot:"Només durant stamp rallies",s:"ev",slug:"ohmicho-ichiba"},
+ {z:"kanazawa",n:"Oficina central de turisme de Kanazawa",lat:36.5770,lon:136.6540,aprox:true,c:"tur",adr:"石川県金沢市南町4-1 · New Grand Bldg 1F",spot:"Només durant stamp rallies",s:"ev",slug:"kanazawa-info"},
+ // ===== SHIBU ONSEN (encara sense punts verificats) =====
+ // ===== NAGANO =====
+ {z:"nagano",n:"Ekitabi Concierge Nagano (Est. Nagano)",lat:36.64296453736257,lon:138.18876341940953,c:"tur",adr:"長野県長野市栗田北河原1038-4 · Est. Nagano 2F",spot:"Dins l'oficina (9:00–17:00) — segell 'mico i onsen'",s:"ok",slug:"ekitabi-nagano"},
+ {z:"nagano",n:"Castell de Matsumoto",lat:36.2396,lon:137.9721,aprox:true,c:"tur",adr:"長野県松本市丸の内4-1",spot:"Dins el castell (entrada 700¥)",s:"ok",slug:"matsumotojo"},
+ // ===== TÒQUIO (pendent d'ampliar) =====
 ];
 const COLORS={rail:"#e6194b",aer:"#4363d8",tur:"#3cb44b",miti:"#f58231",hw:"#911eb4",mort:"#7f7f7f"};
+const NOMCAT={rail:"Rail (finestra/dins dels torns)",aer:"Aeroport",tur:"Turisme",miti:"Michi-no-eki",hw:"Autopista (SA/PA)",mort:"Retirat"};
 const ESTAT={ok:["ok","● Vigent"],ko:["ko","✕ Donat de baixa"],ev:["ev","⚑ Només esdeveniments"]};
-
-const map=L.map('map').setView([26.35,127.9],10);
+const ZONES=[
+ {id:"okinawa", nom:"Okinawa", center:[26.35,127.9], zoom:10, nota:""},
+ {id:"haneda",  nom:"Haneda",  center:[35.548,139.777], zoom:14,
+  nota:"Punts verificats amb adreça i Geo URI de stamp.funakiya.com (info del 2025–2026). Molts altres segells de Haneda són de stamp rallies ja acabats."},
+ {id:"narita",  nom:"Narita",  center:[35.766,140.388], zoom:14,
+  nota:"Els miradors del T1/T2 i les estacions JR/Keisei. La coordenada del T2 és aproximada."},
+ {id:"kanazawa",nom:"Kanazawa",center:[36.570,136.656], zoom:14,
+  nota:"Estació JR, castell i mercat. Les coordenades sense marca «aprox» venen del Geo URI del web; la resta són aproximades."},
+ {id:"shibu",   nom:"Shibu Onsen", center:[36.737,138.428], zoom:13,
+  nota:"Encara no hi ha punts verificats d'aquesta zona a stamp.funakiya.com (la llista de Nagano no encaixa cap entrada concreta de Shibu Onsen). Pots consultar <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells de Nagano</a> i afegir-ne quan els localitzem."},
+ {id:"nagano",  nom:"Nagano", center:[36.5,138.1], zoom:9,
+  nota:"Estació de Nagano i castell de Matsumoto. Pots ampliar amb <a href='https://stamp.funakiya.com/pref/kanko-nagano.html' target='_blank'>els segells turístics de Nagano</a>."},
+ {id:"tokio",   nom:"Tòquio", center:[35.681,139.767], zoom:12,
+  nota:"Pendent d'omplir amb punts verificats. Consulta <a href='https://stamp.funakiya.com/pref/tokyo/' target='_blank'>l'índex de Tòquio a stamp.funakiya.com</a> (estacions JR, metro, oficines de turisme...)."}
+];
+const select=document.getElementById('zona');
+ZONES.forEach(z=>{const o=document.createElement('option');o.value=z.id;o.textContent=z.nom;select.appendChild(o);});
+const map=L.map('map').setView(ZONES[0].center,ZONES[0].zoom);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   {attribution:'© OpenStreetMap · dades: stamp.funakiya.com'}).addTo(map);
-
+const capa=L.layerGroup().addTo(map);
 function popHTML(p){
   const dir="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.adr);
   const web="https://stamp.funakiya.com/"+p.slug+".html";
-  return '<div class="pop"><b>'+p.n+'</b><br>'+
+  return '<div class="pop"><b>'+p.n+'</b>'+(p.aprox?' <small>(aprox)</small>':'')+'<br>'+
     '<span class="estat '+ESTAT[p.s][0]+'">'+ESTAT[p.s][1]+'</span><br>'+
     p.spot+'<div class="adr">📍 '+p.adr+'</div>'+
     '<button class="btn btn-dir" onclick="window.open(\''+dir+'\',\'_blank\')">🧭 Direccions</button>'+
     '<a class="btn btn-web" href="'+web+'" target="_blank">🌐 Web</a></div>';
 }
-PUNTOS.forEach(p=>{
-  L.circleMarker([p.lat,p.lon],{radius:9,color:COLORS[p.c],weight:2,fillColor:COLORS[p.c],fillOpacity:.85})
-   .addTo(map).bindPopup(popHTML(p),{maxWidth:300});
-});
+function mostraZone(id){
+  capa.clearLayers();
+  const z=ZONES.find(x=>x.id===id);
+  map.setView(z.center,z.zoom);
+  document.getElementById('nota').innerHTML=z.nota;
+  const punts=PUNTOS.filter(p=>p.z===id);
+  const cats=[...new Set(punts.map(p=>p.c))];
+  let leg='<b>Tipus de segell</b>';
+  cats.forEach(c=>{leg+='<div><span class="punt" style="background:'+COLORS[c]+'"></span>'+NOMCAT[c]+'</div>';});
+  document.getElementById('legenda').innerHTML=leg;
+  punts.forEach(p=>{
+    L.circleMarker([p.lat,p.lon],{radius:9,color:COLORS[p.c],weight:2,fillColor:COLORS[p.c],fillOpacity:.85})
+     .addTo(capa).bindPopup(popHTML(p),{maxWidth:300});
+  });
+}
+select.addEventListener('change',()=>mostraZone(select.value));
+mostraZone('okinawa');
 </script>
 </body>
 </html>
